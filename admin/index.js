@@ -8,6 +8,7 @@ const store = require('./store');
 const ui = require('./ui');
 const views = require('./views');
 const views2 = require('./views2');
+const sqldump = require('./sqldump');
 
 const router = express.Router();
 const SESSION_COOKIE = 'v9_session';
@@ -243,6 +244,15 @@ router.post('/api/event/:id/fancy/:fancyId', api((req) => {
   store.saveOdds(req.params.id, { fancy: { [String(req.params.fancyId)]: { back: Math.round(back * 100) / 100, lay: Math.round(lay * 100) / 100 } } });
   return { message: 'Fancy odds updated' };
 }));
+
+// Download a fresh MySQL / MariaDB schema + data dump generated from the live state.
+router.get('/api/export-sql', (req, res) => {
+  const dump = sqldump.buildMysqlDump(store.state);
+  res.set('Cache-Control', 'no-store');
+  res.set('Content-Type', 'application/sql; charset=utf-8');
+  res.set('Content-Disposition', 'attachment; filename="winbuzz_admin.sql"');
+  res.send(dump);
+});
 
 router.get('/api/fancy-position', api((req) => {
   const eventId = Number(req.query.event) || 0;

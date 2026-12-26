@@ -1,10 +1,14 @@
-// In-memory demo data store for the WinBuzz-style admin panel.
-// Seeded on first boot and persisted to admin/data/state.json when possible
-// (Railway's filesystem is ephemeral, so a fresh deploy simply re-seeds).
+// In-memory state + business logic for the WinBuzz-style admin panel.
+// State is seeded on first boot and persisted to a real SQL database
+// (SQLite via node:sqlite, normalised tables in admin/schema.sqlite.sql).
+// Set ADMIN_DB_FILE to a path on a persistent disk (Railway volume) so the
+// data survives redeploys and restarts.
 const fs = require('fs');
 const path = require('path');
+const db = require('./db');
 
-const DATA_FILE = process.env.ADMIN_DATA_FILE || path.join(__dirname, 'data', 'state.json');
+// Legacy JSON state file: imported once when the SQLite database is still empty.
+const LEGACY_JSON_FILE = process.env.ADMIN_DATA_FILE || path.join(__dirname, 'data', 'state.json');
 const D = 86400000;
 const H = 3600000;
 const M = 60000;
@@ -238,32 +242,44 @@ function seedState() {
 
 // ------------------------------------------------------------- persistence
 function load() {
+  // 1) SQLite database (persistent when ADMIN_DB_FILE is on a mounted volume).
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-      if (parsed && Array.isArray(parsed.users) && parsed.users.length) return parsed;
+    const fromDb = db.loadState();
+    if (fromDb) return fromDb;
+  } catch (err) {
+    console.warn('[admin store] could not read SQLite state:', err.message);
+  }
+  // 2) One-time migration from a legacy JSON state file, if present.
+  try {
+    if (fs.existsSync(LEGACY_JSON_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LEGACY_JSON_FILE, 'utf8'));
+      if (parsed && Array.isArray(parsed.users) && parsed.users.length) {
+        db.saveState(parsed);
+        console.log('[admin store] migrated legacy JSON state into SQLite');
+        return parsed;
+      }
     }
   } catch (err) {
-    console.warn('[admin store] could not read state file:', err.message);
+    console.warn('[admin store] could not import legacy JSON state:', err.message);
   }
+  // 3) First boot: seed the demo data into SQLite.
   const fresh = seedState();
   try {
-    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-    fs.writeFileSync(DATA_FILE, JSON.stringify(fresh));
+    db.saveState(fresh);
   } catch (err) {
-    console.warn('[admin store] could not persist state file:', err.message);
+    console.warn('[admin store] could not seed SQLite state:', err.message);
   }
   return fresh;
 }
 
 const state = load();
+console.log(`[admin store] SQLite database: ${db.DB_FILE} (${db.stats().users} users, ${db.stats().bets} bets)`);
 
 function save() {
   try {
-    fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
-    fs.writeFileSync(DATA_FILE, JSON.stringify(state));
+    db.saveState(state);
   } catch (err) {
-    // Ephemeral filesystem (Railway) — keep running in memory.
+    console.warn('[admin store] SQLite save failed:', err.message);
   }
 }
 

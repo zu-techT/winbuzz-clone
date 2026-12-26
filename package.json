@@ -2,13 +2,14 @@
   "name": "winbuzz-clone",
   "version": "1.0.0",
   "private": true,
-  "description": "WinBuzz.biz front-end clone with live guest API, deployable to Railway",
+  "description": "WinBuzz.biz clone (front-end + admin panel) with SQL-backed admin, live guest API, deployable to Railway",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "export:sql": "node scripts/export-sql.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "dependencies": {
     "express": "^4.21.2"

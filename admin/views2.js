@@ -730,7 +730,7 @@ function noticesPage({ actor, csrf, state }) {
 function settingsPage({ actor, csrf, state }) {
   const s = state.settings;
   const body = `
-    ${pageHead('Settings', 'Site, limits and betting controls')}
+    ${pageHead('Settings', 'Site, limits and betting controls', `<a class="btn waves-effect adm-btn-download" href="/admin/api/export-sql"><i class="material-icons left">download</i>Download SQL Dump</a>`)}
     <div class="card form-ui"><div class="card-content">
       <form data-api-form="/admin/api/settings" data-reload="false">
         <h4>Site Settings</h4>
@@ -760,6 +760,14 @@ function settingsPage({ actor, csrf, state }) {
         </div>
         <div class="form-actions"><button type="submit" class="btn waves-effect"><i class="material-icons left">save</i>Save Settings</button></div>
       </form>
+    </div></div>
+    <div class="card help-card"><div class="card-content">
+      <h6>Database &amp; SQL</h6>
+      <ul class="help-list">
+        <li>All admin data (users, bets, ledger, transactions, notices, odds overrides, settings) is stored in a SQL database.</li>
+        <li>On Railway the database file lives on a persistent volume (<code>ADMIN_DB_FILE</code>), so redeploys and restarts do not reset your data.</li>
+        <li><strong>Download SQL Dump</strong> gives a ready-to-import MySQL / MariaDB file with the full schema and current data. A copy is also in the repo at <code>sql/winbuzz_admin.mysql.sql</code>.</li>
+      </ul>
     </div></div>`;
   return ui.layout({ title: 'Settings', csrf, actor, active: 'settings', body, state });
 }
