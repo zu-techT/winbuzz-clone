@@ -14,6 +14,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// Admin panel clone mounted at /admin (login at /admin/login).
+app.use('/admin', require('./admin'));
+
 // Any hostname asking for /config/<host>.json gets the WinBuzz host config.
 app.get('/config/:file', (req, res) => {
   if (!req.params.file.endsWith('.json')) return res.status(404).end();
