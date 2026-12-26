@@ -2,6 +2,9 @@
 
 Same-to-same replica of **winbuzz.biz** — the WinBuzz online betting exchange front-end (Angular SPA) with a small Node/Express server that serves it and makes it work on any domain (Railway, custom domain, localhost).
 
+- **Live:** https://winbuzz-clone-production-f1e61ba6.up.railway.app
+- **Source:** https://github.com/zu-techT/winbuzz-clone
+
 ## What's inside
 
 ```
